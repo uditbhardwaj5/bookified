@@ -1,8 +1,9 @@
 'use server';
 
-import {EndSessionResult, StartSessionResult} from "@/types";
+import {EndSessionResult, StartSessionResult, Messages} from "@/types";
 import {connectToDatabase} from "@/database/mongoose";
 import VoiceSession from "@/database/models/voice-session.model";
+import {serializeData} from "@/lib/utils";
 
 export const startVoiceSession = async (clerkId: string, bookId: string): Promise<StartSessionResult> => {
     try {
@@ -51,14 +52,38 @@ export const startVoiceSession = async (clerkId: string, bookId: string): Promis
     }
 }
 
-export const endVoiceSession = async (sessionId: string, durationSeconds: number): Promise<EndSessionResult> => {
+export const saveVoiceSessionMessages = async (sessionId: string, durationSeconds: number, messages: Messages[]): Promise<EndSessionResult> => {
     try {
         await connectToDatabase();
 
         const result = await VoiceSession.findByIdAndUpdate(sessionId, {
+            durationSeconds,
+            messages,
+        });
+
+        if (!result) return { success: false, error: 'Voice session not found.' };
+
+        return { success: true };
+    } catch (e) {
+        console.error('Error saving voice session messages', e);
+        return { success: false, error: 'Failed to save voice session messages.' };
+    }
+};
+
+export const endVoiceSession = async (sessionId: string, durationSeconds: number, messages?: Messages[]): Promise<EndSessionResult> => {
+    try {
+        await connectToDatabase();
+
+        const updateData: Record<string, unknown> = {
             endedAt: new Date(),
             durationSeconds,
-        });
+        };
+
+        if (messages && messages.length > 0) {
+            updateData.messages = messages;
+        }
+
+        const result = await VoiceSession.findByIdAndUpdate(sessionId, updateData);
 
         if(!result) return { success: false, error: 'Voice session not found.' }
 
@@ -68,4 +93,39 @@ export const endVoiceSession = async (sessionId: string, durationSeconds: number
         return { success: false, error: 'Failed to end voice session. Please try again later.' }
     }
 }
+
+export const getBookConversations = async (bookId: string) => {
+    try {
+        await connectToDatabase();
+
+        const { auth } = await import("@clerk/nextjs/server");
+        const { userId } = await auth();
+
+        if (!userId) {
+            return { success: false, error: "Unauthorized" };
+        }
+
+        const sessions = await VoiceSession.find({ clerkId: userId, bookId })
+            .sort({ createdAt: 1 })
+            .lean();
+
+        const messages: Messages[] = [];
+        sessions.forEach((session) => {
+            if (session.messages && Array.isArray(session.messages)) {
+                session.messages.forEach((m: { role: string; content: string }) => {
+                    messages.push({ role: m.role, content: m.content });
+                });
+            }
+        });
+
+        return {
+            success: true,
+            data: serializeData(messages),
+        };
+    } catch (e) {
+        console.error('Error fetching book conversations', e);
+        return { success: false, error: e };
+    }
+}
+
 

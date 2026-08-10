@@ -230,3 +230,65 @@ export const searchBookSegments = async (bookId: string, query: string, limit: n
         };
     }
 };
+
+export const deleteBook = async (bookId: string) => {
+    try {
+        await connectToDatabase();
+
+        const { auth } = await import("@clerk/nextjs/server");
+        const { userId } = await auth();
+
+        if (!userId) {
+            return { success: false, error: "Unauthorized" };
+        }
+
+        const book = await Book.findById(bookId);
+        if (!book) {
+            return { success: false, error: "Book not found" };
+        }
+
+        if (book.clerkId !== userId) {
+            return { success: false, error: "Unauthorized to delete this book" };
+        }
+
+        // Delete blobs from Vercel Blob storage
+        const { del } = await import("@vercel/blob");
+        const blobToken = process.env.BLOB_READ_WRITE_TOKEN || process.env.BOOKIFIED_READ_WRITE_TOKEN || process.env.bookified_READ_WRITE_TOKEN;
+        const blobsToDelete: string[] = [];
+        if (book.fileURL) blobsToDelete.push(book.fileURL);
+        if (book.coverURL) blobsToDelete.push(book.coverURL);
+
+        if (blobsToDelete.length > 0) {
+            try {
+                await del(blobsToDelete, { token: blobToken });
+            } catch (blobErr) {
+                console.error("Error deleting blobs:", blobErr);
+            }
+        }
+
+        // Delete associated segments
+        await BookSegment.deleteMany({ bookId });
+
+        // Delete associated voice sessions / conversations
+        const VoiceSession = (await import("@/database/models/voice-session.model")).default;
+        await VoiceSession.deleteMany({ bookId });
+
+        // Delete book
+        await Book.findByIdAndDelete(bookId);
+
+        const { revalidatePath } = await import("next/cache");
+        revalidatePath("/");
+
+        return {
+            success: true,
+            message: "Book and associated conversations deleted successfully",
+        };
+    } catch (e) {
+        console.error("Error deleting book:", e);
+        return {
+            success: false,
+            error: e instanceof Error ? e.message : "Failed to delete book",
+        };
+    }
+};
+
