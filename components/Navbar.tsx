@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import {usePathname} from "next/navigation";
-import { SignedIn, SignedOut, SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import {cn} from "@/lib/utils";
 
 const navItems = [
@@ -14,13 +14,12 @@ const navItems = [
 
 const Navbar = () => {
     const pathName = usePathname();
-    const { user } = useUser();
 
     return (
         <header className="w-full fixed z-50 bg-(--bg-primary)">
             <div className="wrapper navbar-height py-4 flex justify-between items-center">
                 <Link href="/" className="flex gap-0.5 items-center">
-                    <Image src="/assets/logo.png" alt="Bookfied" width={42} height={26} />
+                    <Image src="/assets/logo.png" alt="Bookified" width={42} height={26} />
                     <span className="logo-text">Bookified</span>
                 </Link>
 
@@ -40,13 +39,16 @@ const Navbar = () => {
                             <SignInButton mode="modal" />
                         </SignedOut>
                         <SignedIn>
-                            <div className="nav-user-link">
-                                <UserButton />
-                                {user?.firstName && (
-                                    <Link href="/subscriptions" className="nav-user-name">
-                                        {user.firstName}
-                                    </Link>
-                                )}
+                            <div className="flex items-center">
+                                <UserButton
+                                    showName
+                                    appearance={{
+                                        elements: {
+                                            userButtonOuterIdentifier: "hidden sm:inline text-base font-medium text-black",
+                                            userButtonBox: "flex items-center gap-2",
+                                        }
+                                    }}
+                                />
                             </div>
                         </SignedIn>
                     </div>
