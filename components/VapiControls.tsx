@@ -10,8 +10,16 @@ import {toast} from "sonner";
 import {useRouter} from "next/navigation";
 import {useEffect} from "react";
 
-const VapiControls = ({ book, initialMessages = [] }: { book: IBook; initialMessages?: Messages[] }) => {
-    const { status, isActive, messages, currentMessage, currentUserMessage, duration, start, stop, clearError, limitError, isBillingError, maxDurationSeconds } = useVapi(book, initialMessages)
+const VapiControls = ({
+    book,
+    initialMessages = [],
+    initialDuration = 0,
+}: {
+    book: IBook;
+    initialMessages?: Messages[];
+    initialDuration?: number;
+}) => {
+    const { status, isActive, messages, currentMessage, currentUserMessage, duration, start, stop, clearError, limitError, isBillingError, maxDurationSeconds } = useVapi(book, initialMessages, initialDuration)
     const router = useRouter();
 
     useEffect(() => {

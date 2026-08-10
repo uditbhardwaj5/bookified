@@ -27,7 +27,8 @@ export default async function BookDetailsPage({
 
   const book = result.data;
   const conversationsResult = await getBookConversations(book._id);
-  const initialMessages = conversationsResult.success ? conversationsResult.data ?? [] : [];
+  const initialMessages = conversationsResult.success ? conversationsResult.data?.messages ?? [] : [];
+  const initialDuration = conversationsResult.success ? conversationsResult.data?.totalDurationSeconds ?? 0 : 0;
 
   return (
     <div className="book-page-container">
@@ -35,7 +36,7 @@ export default async function BookDetailsPage({
         <ArrowLeft className="size-6 text-[#212a3b]" />
       </Link>
 
-      <VapiControls book={book} initialMessages={initialMessages} />
+      <VapiControls book={book} initialMessages={initialMessages} initialDuration={initialDuration} />
     </div>
   );
 }

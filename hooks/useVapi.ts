@@ -39,7 +39,7 @@ function getVapi() {
 
 export type CallStatus = 'idle' | 'connecting' | 'starting' | 'listening' | 'thinking' | 'speaking';
 
-export function useVapi(book: IBook, initialMessages: Messages[] = []) {
+export function useVapi(book: IBook, initialMessages: Messages[] = [], initialDuration: number = 0) {
     const { userId } = useAuth();
     const { limits } = useSubscription();
 
@@ -47,7 +47,7 @@ export function useVapi(book: IBook, initialMessages: Messages[] = []) {
     const [messages, setMessages] = useState<Messages[]>(initialMessages);
     const [currentMessage, setCurrentMessage] = useState('');
     const [currentUserMessage, setCurrentUserMessage] = useState('');
-    const [duration, setDuration] = useState(0);
+    const [duration, setDuration] = useState(initialDuration);
     const [limitError, setLimitError] = useState<string | null>(null);
     const [isBillingError, setIsBillingError] = useState(false);
 
@@ -57,9 +57,16 @@ export function useVapi(book: IBook, initialMessages: Messages[] = []) {
         }
     }, [initialMessages]);
 
+    useEffect(() => {
+        if (initialDuration > 0 && duration === 0) {
+            setDuration(initialDuration);
+        }
+    }, [initialDuration, duration]);
+
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const startTimeRef = useRef<number | null>(null);
     const sessionIdRef = useRef<string | null>(null);
+    const sessionElapsedRef = useRef(0);
     const isStoppingRef = useRef(false);
 
     // Keep refs in sync with latest values for use in callbacks
@@ -80,10 +87,14 @@ export function useVapi(book: IBook, initialMessages: Messages[] = []) {
 
                 // Start duration timer
                 startTimeRef.current = Date.now();
-                setDuration(0);
+                sessionElapsedRef.current = 0;
+                const baseDuration = initialDuration;
+
                 timerRef.current = setInterval(() => {
                     if (startTimeRef.current) {
-                        const newDuration = Math.floor((Date.now() - startTimeRef.current) / TIMER_INTERVAL_MS);
+                        const elapsed = Math.floor((Date.now() - startTimeRef.current) / TIMER_INTERVAL_MS);
+                        sessionElapsedRef.current = elapsed;
+                        const newDuration = baseDuration + elapsed;
                         setDuration(newDuration);
 
                         // Check duration limit
@@ -113,7 +124,7 @@ export function useVapi(book: IBook, initialMessages: Messages[] = []) {
 
                 // End session tracking
                 if (sessionIdRef.current) {
-                    endVoiceSession(sessionIdRef.current, durationRef.current, messagesRef.current).catch((err) =>
+                    endVoiceSession(sessionIdRef.current, sessionElapsedRef.current, messagesRef.current).catch((err) =>
                         console.error('Failed to end voice session:', err),
                     );
                     sessionIdRef.current = null;
@@ -176,7 +187,7 @@ export function useVapi(book: IBook, initialMessages: Messages[] = []) {
                         const updated = isDupe ? prev : [...prev, newMsg];
                         if (sessionIdRef.current && !isDupe) {
                             const sid = sessionIdRef.current;
-                            const dur = durationRef.current;
+                            const dur = sessionElapsedRef.current;
                             queueMicrotask(() => {
                                 saveVoiceSessionMessages(sid, dur, updated).catch((err) =>
                                     console.error('Failed to save message:', err),
@@ -203,7 +214,7 @@ export function useVapi(book: IBook, initialMessages: Messages[] = []) {
 
                 // End session tracking on error
                 if (sessionIdRef.current) {
-                    endVoiceSession(sessionIdRef.current, durationRef.current, messagesRef.current).catch((err) =>
+                    endVoiceSession(sessionIdRef.current, sessionElapsedRef.current, messagesRef.current).catch((err) =>
                         console.error('Failed to end voice session on error:', err),
                     );
                     sessionIdRef.current = null;
@@ -230,7 +241,7 @@ export function useVapi(book: IBook, initialMessages: Messages[] = []) {
 
         return () => {
             // End active session on unmount
-            const currentDuration = durationRef.current;
+            const currentDuration = sessionElapsedRef.current;
             if (sessionIdRef.current) {
                 getVapi().stop();
                 endVoiceSession(sessionIdRef.current, currentDuration, messagesRef.current).catch((err) =>

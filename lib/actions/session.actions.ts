@@ -110,7 +110,12 @@ export const getBookConversations = async (bookId: string) => {
             .lean();
 
         const messages: Messages[] = [];
+        let totalDurationSeconds = 0;
+
         sessions.forEach((session) => {
+            if (session.durationSeconds && typeof session.durationSeconds === 'number') {
+                totalDurationSeconds += session.durationSeconds;
+            }
             if (session.messages && Array.isArray(session.messages)) {
                 session.messages.forEach((m: { role: string; content: string }) => {
                     messages.push({ role: m.role, content: m.content });
@@ -120,7 +125,10 @@ export const getBookConversations = async (bookId: string) => {
 
         return {
             success: true,
-            data: serializeData(messages),
+            data: {
+                messages: serializeData(messages),
+                totalDurationSeconds,
+            },
         };
     } catch (e) {
         console.error('Error fetching book conversations', e);
