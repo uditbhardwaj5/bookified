@@ -81,6 +81,8 @@ export interface BookCardProps {
     author: string;
     coverURL: string;
     slug: string;
+    clerkId?: string;
+    showDelete?: boolean;
     onDelete?: (id: string) => void;
 }
 

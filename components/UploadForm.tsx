@@ -171,7 +171,7 @@ const UploadForm = () => {
                             acceptTypes={ACCEPTED_IMAGE_TYPES}
                             icon={ImageIcon}
                             placeholder="Click to upload cover image"
-                            hint="Leave empty to auto-generate from PDF"
+                            hint="If this field is left empty then the first page of the pdf will be used as the cover image."
                             disabled={isSubmitting}
                         />
 

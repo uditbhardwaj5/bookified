@@ -754,15 +754,37 @@
   margin-top: 12px !important;
 }
 
-/* Subscription Plan Cards - maintain consistent height */
+/* Subscription Plan Cards - maintain consistent height and shift subscribe button to card bottom */
 .cl-pricingTableCard {
-  min-height: 420px !important;
+  min-height: 450px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  height: 100% !important;
+}
+
+.cl-pricingTableCardContent,
+.cl-pricingTableCardBody {
+  flex: 1 1 auto !important;
   display: flex !important;
   flex-direction: column !important;
 }
 
-.cl-pricingTableCardContent {
-  flex: 1 !important;
+.cl-pricingTableCardFeatures,
+.cl-pricingTableCardList {
+  flex: 1 1 auto !important;
+  margin-bottom: 1.5rem !important;
+}
+
+.cl-pricingTableCardAction,
+.cl-pricingTableCardFooter,
+.cl-pricingTableCardButton,
+.cl-pricingTableCardCta,
+.cl-pricingTableCard .cl-formButtonPrimary,
+.cl-pricingTableCard button {
+  margin-top: auto !important;
+  align-self: stretch !important;
+  width: 100% !important;
 }
 
 /* Clerk Auth Input Fields with Soft Shadow */
