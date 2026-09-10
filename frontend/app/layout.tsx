@@ -24,6 +24,11 @@ export const metadata: Metadata = {
   title: 'Bookified - AI Voice Book Companion',
   description:
     'Transform your books into interactive AI conversations. Upload PDFs, and discuss your books using natural voice.',
+  icons: {
+    icon: '/assets/logo.png',
+    shortcut: '/assets/logo.png',
+    apple: '/assets/logo.png',
+  },
 };
 
 export default function RootLayout({
