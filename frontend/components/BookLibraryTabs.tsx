@@ -121,7 +121,7 @@ const BookLibraryTabs = ({ books, currentUserId }: BookLibraryTabsProps) => {
           })}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center p-12 text-center bg-[#fff6e5]/40 border border-dashed border-[#8B7355]/30 rounded-2xl">
+        <div className="flex flex-col items-center justify-center p-12 text-center">
           <BookOpen className="w-12 h-12 text-[#663820]/40 mb-3" />
           <h3 className="text-lg font-serif font-bold text-[#212a3b] mb-1">
             {activeTab === 'my-books'

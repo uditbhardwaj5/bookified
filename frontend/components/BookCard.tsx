@@ -5,9 +5,11 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Trash2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import Swal from 'sweetalert2';
 import { useRouter } from 'next/navigation';
 import { BookCardProps } from '@/types';
 import { bookApi } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 
 const BookCard = ({
   id,
@@ -20,6 +22,35 @@ const BookCard = ({
 }: BookCardProps) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const router = useRouter();
+  const { isAuthenticated, openAuthModal } = useAuth();
+
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (!isAuthenticated) {
+      e.preventDefault();
+      Swal.fire({
+        icon: 'warning',
+        title: 'User is not signed in',
+        text: 'Please sign in to read and interact with this book.',
+        confirmButtonText: 'Sign In',
+        showCancelButton: true,
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#663820',
+        cancelButtonColor: '#8B7355',
+        background: '#faf7f2',
+        color: '#212a3b',
+        customClass: {
+          popup: 'rounded-2xl border border-[#e5ded0] shadow-2xl',
+          title: 'font-serif text-xl font-bold text-[#663820]',
+          confirmButton: 'rounded-xl px-5 py-2.5 font-semibold text-sm shadow-md cursor-pointer',
+          cancelButton: 'rounded-xl px-5 py-2.5 font-semibold text-sm cursor-pointer',
+        },
+      }).then((result) => {
+        if (result.isConfirmed) {
+          openAuthModal('sign-in');
+        }
+      });
+    }
+  };
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -49,7 +80,11 @@ const BookCard = ({
   };
 
   return (
-    <Link href={`/books/${slug}`} className="group relative block">
+    <Link
+      href={`/books/${slug}`}
+      onClick={handleCardClick}
+      className="group relative block"
+    >
       <article className="book-card relative">
         <figure className="book-card-figure relative">
           <div className="book-card-cover-wrapper relative">
